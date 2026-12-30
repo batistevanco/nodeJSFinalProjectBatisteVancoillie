@@ -7,6 +7,12 @@ De deployment bestaat uit drie grote onderdelen:
 2. De Node.js API verbinden met die database
 3. De API deployen naar Hostinger via een ZIP-upload
 
+In het kort:
+
+- De live versie is op 5 mei 2026 als ZIP geupload.
+- Een push naar GitHub zet niets online. Zie [Een wijziging online zetten](#11-een-wijziging-online-zetten).
+- De data staat in MongoDB Atlas, niet op Hostinger.
+
 De live API staat op:
 
 ```text
@@ -15,7 +21,9 @@ https://nodeproject.batistevancoillie.be/
 
 ## 1. MongoDB Atlas database aanmaken
 
-Voor de database wordt MongoDB Atlas gebruikt. Dat is een online MongoDB database, zodat de API zowel lokaal als online dezelfde database kan gebruiken.
+Voor de database wordt MongoDB Atlas gebruikt. Dat is een online MongoDB database, die zowel lokaal als online bereikbaar is.
+
+Gebruik lokaal een andere databasenaam dan online. Zo kan een test of `npm run seed` de live data niet wissen.
 
 ### 1.1 Account en cluster maken
 
@@ -152,11 +160,15 @@ Optioneel kan de database gevuld worden met seeddata:
 npm run seed
 ```
 
+**Let op:** `npm run seed` wist eerst alle users, teams, races en registrations. Daarna zet het testaccounts klaar met een wachtwoord dat in deze publieke repository staat. Controleer dus eerst naar welke database `MONGO_URL` wijst, en gebruik dit script nooit op de live database.
+
 De tests kunnen uitgevoerd worden met:
 
 ```bash
 npm test
 ```
+
+De tests gebruiken een database in het geheugen. Ze raken MongoDB Atlas niet aan.
 
 ## 5. Project voorbereiden voor Hostinger
 
@@ -350,7 +362,44 @@ Voor protected routes moet het JWT-token meegestuurd worden:
 Authorization: Bearer YOUR_TOKEN
 ```
 
-## 11. Veelvoorkomende problemen
+## 11. Een wijziging online zetten
+
+Er is geen automatische deployment. Na een push naar GitHub verandert er online niets.
+
+1. Draai lokaal `npm test`.
+2. Maak een nieuwe ZIP met de bestanden uit [stap 5](#5-project-voorbereiden-voor-hostinger). Laat `node_modules/`, `tests/` en `.env` weg.
+3. Bewaar de ZIP van de vorige versie. Die is nodig om terug te draaien.
+4. Open de Node.js-app in Hostinger en upload de nieuwe ZIP.
+5. Controleer de build-instellingen uit [stap 7](#7-build-instellingen-op-hostinger) en de omgevingsvariabelen uit [stap 8](#8-environment-variables-op-hostinger).
+6. Start de deployment en test de API zoals in [stap 10](#10-live-api-testen).
+
+### Terugdraaien
+
+Upload de ZIP van de vorige versie opnieuw. Is die er niet meer, maak dan een ZIP van de juiste commit in GitHub. De database wordt niet mee teruggedraaid.
+
+## 12. Database: inhoud, back-up en herstel
+
+De collecties worden door Mongoose aangemaakt. Er zijn geen migraties: de structuur staat in `models/`.
+
+| Collectie | Inhoud | Model |
+|---|---|---|
+| `users` | Accounts, wachtwoordhashes en rollen | `models/user.js` |
+| `teams` | Racing teams | `models/team.js` |
+| `races` | Races, met een verwijzing naar een team | `models/race.js` |
+| `registrations` | Inschrijvingen: koppelt een user aan een race | `models/registration.js` |
+
+Wijzigt een model, dan veranderen bestaande documenten niet vanzelf.
+
+Een back-up maken en terugzetten kan met de [MongoDB Database Tools](https://www.mongodb.com/docs/database-tools/):
+
+```bash
+mongodump --uri="$MONGO_URL" --out=./backup
+mongorestore --uri="$MONGO_URL" --drop ./backup
+```
+
+`--drop` vervangt de bestaande collecties. Controleer dus eerst naar welke database `MONGO_URL` wijst. Een back-up bevat accounts en hoort niet in GitHub.
+
+## 13. Veelvoorkomende problemen
 
 ### De API start niet
 
@@ -370,6 +419,14 @@ Controleer:
 - of `Network Access` in MongoDB Atlas externe verbindingen toelaat
 - of de `MONGO_URL` in Hostinger geen typfout bevat
 
+### Mijn wijziging staat niet online
+
+Een push naar GitHub is niet genoeg. Upload een nieuwe ZIP, zie [stap 11](#11-een-wijziging-online-zetten).
+
+### Een route geeft 401
+
+Dat is normaal zonder token. Ook teams en races lezen vraagt een token: log eerst in. Een token vervalt na 1 uur. Wordt `JWT_SECRET` gewijzigd, dan werken alle oude tokens niet meer en moet iedereen opnieuw inloggen.
+
 ### Routes geven 404
 
 Controleer of de juiste route gebruikt wordt.
@@ -386,7 +443,7 @@ Voorbeelden:
 /api/registrations
 ```
 
-## 12. Submission checklist
+## 14. Submission checklist
 
 Controleer voor het indienen:
 

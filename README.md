@@ -696,7 +696,7 @@ Komt voor in:
 
 #### 54. Waarom gebruikt het project environment variables?
 
-Gevoelige of omgevingsafhankelijke instellingen horen niet hardcoded in de code. `MONGO_URL`, `JWT_SECRET` en `PORT` komen uit environment variables. Lokaal staan ze in `.env`, op Render worden ze ingesteld in de deploymentomgeving.
+Gevoelige of omgevingsafhankelijke instellingen horen niet hardcoded in de code. `MONGO_URL`, `JWT_SECRET` en `PORT` komen uit environment variables. Lokaal staan ze in `.env`, op Hostinger worden ze ingesteld als omgevingsvariabelen. `PORT` geeft Hostinger zelf door.
 
 Komt voor in:
 
@@ -717,7 +717,7 @@ Komt voor in:
 
 #### 56. Hoe is het project gedeployed?
 
-De API is gedeployed op Render en gebruikt MongoDB Atlas als cloud database. Render voert `npm install` uit als build command en `node server.js` als start command.
+De API is gedeployed als Node.js-app op Hostinger en gebruikt MongoDB Atlas als cloud database. Het project werd als ZIP geupload. Hostinger voert `npm install` uit en start de app met `npm start`, dus `node server.js`. Een push naar GitHub zet niets online.
 
 Komt voor in:
 
@@ -798,6 +798,8 @@ Vul de database met seeddata:
 npm run seed
 ```
 
+Let op: dit script wist eerst alle users, teams, races en registrations in de database van `MONGO_URL`. Gebruik het alleen met een aparte testdatabase, nooit met de database van de live API.
+
 Draai de automatische tests:
 
 ```bash
@@ -808,7 +810,7 @@ npm test
 
 Gebruik [tests/api.http](./tests/api.http) met de REST Client extensie.
 
-Seed-accounts:
+Seed-accounts, alleen voor een lokale testdatabase:
 
 - Admin: `admin@test.com` / `123456`
 - User: `lewis@f1.com` / `123456`
@@ -817,17 +819,20 @@ Log in, kopieer het token uit de response, plak het in `@adminToken` of `@userTo
 
 ## Deployment
 
-De API is gedeployed op Render en gebruikt MongoDB Atlas als cloud database.
+De API draait als Node.js-app op Hostinger (Node 22, Express) en gebruikt MongoDB Atlas als cloud database.
 
-Render configuratie:
+- Install command: `npm install`
+- Start command: `npm start`
+- Entry file: `server.js`
 
-- Build command: `npm install`
-- Start command: `node server.js`
-
-Vereiste environment variables op Render:
+Vereiste environment variables op Hostinger:
 
 - `MONGO_URL`
 - `JWT_SECRET`
-- `PORT`
+- `NODE_ENV`
 
-De volledige stap-voor-stap deploymenthandleiding staat in [DeploymentGuide.md](./DeploymentGuide.md).
+`PORT` geeft Hostinger zelf door.
+
+**Een push naar GitHub zet niets online.** Een nieuwe versie wordt met de hand als ZIP geupload.
+
+De volledige handleiding, met bijwerken, terugdraaien, back-up en probleemoplossing, staat in [DeploymentGuide.md](./DeploymentGuide.md).
